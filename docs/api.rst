@@ -1590,7 +1590,12 @@ the config options themselves, not all match criteria  are supported,
 but the supported criteria should function similar to OpenSSH.
 
 AsyncSSH also supports the "Include" directive, to allow one config
-file trigger the loading of others.
+file trigger the loading of others. As in OpenSSH, wildcards in
+included paths don't match hidden files or directories unless the
+pattern explicitly begins with a '.', and matching files are loaded
+in sorted order. As an extension, AsyncSSH also allows a path
+component of '**' to match zero or more levels of directories,
+loading files at any depth below that point.
 
 .. index:: Supported client config options
 .. _SupportedClientConfigOptions:
@@ -1706,6 +1711,7 @@ Supported server config options
 
 The following OpenSSH server config options are currently supported:
 
+  | AcceptEnv
   | AddressFamily
   | AuthorizedKeysFile
   | AllowAgentForwarding
@@ -1736,8 +1742,26 @@ The following OpenSSH server config options are currently supported:
   | ProxyCommand
   | PubkeyAuthentication
   | RekeyLimit
+  | SetEnv
   | TCPKeepAlive
   | UseDNS
+
+  .. note:: Unlike OpenSSH, where AcceptEnv defaults to not accepting
+            any client environment variables, AsyncSSH defaults to
+            accepting all of them (equivalent to "AcceptEnv \*") when
+            neither AcceptEnv nor the `accept_env` argument in
+            :class:`SSHServerConnectionOptions` is set. This maintains
+            backward compatibility with earlier AsyncSSH releases, which
+            didn't support filtering of client environment variables.
+            To get the OpenSSH behavior of not accepting any environment
+            variables from the client, pass `None` as the `accept_env`
+            argument or set "AcceptEnv -\*" in the server config.
+
+  .. note:: As with SendEnv in OpenSSH, AcceptEnv patterns beginning
+            with '-' remove any previously listed patterns matching
+            the rest of the value, so "AcceptEnv -\*" clears all
+            previously listed patterns. This is an AsyncSSH extension,
+            as OpenSSH doesn't support this in AcceptEnv.
 
 For the "Match" conditional, the following criteria are currently supported:
 
@@ -2129,7 +2153,6 @@ by AsyncSSH:
   | diffie-hellman-group18-sha512
   | diffie-hellman-group14-sha256\@ssh.com
   | diffie-hellman-group14-sha1
-  | rsa2048-sha256
 
 The following key exchange algorithms are supported by AsyncSSH, but
 disabled by default:
@@ -2147,6 +2170,7 @@ disabled by default:
   | diffie-hellman-group16-sha512\@ssh.com
   | diffie-hellman-group18-sha512\@ssh.com
   | diffie-hellman-group1-sha1
+  | rsa2048-sha256
   | rsa1024-sha1
 
 GSS authentication support is only available when the gssapi package is
